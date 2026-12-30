@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nytårs-Krillion 2026</title>
+<style>
+:root{--bg:#090b14;--panel:#151a2b;--gold:#f5c85b;--muted:#aab1c5;--white:#fff;--pink:#ff6b9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#30304b 0,#090b14 48%);color:var(--white);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:22px 18px;text-align:center;border-bottom:1px solid #ffffff18}h1{margin:0;color:var(--gold);font-size:clamp(28px,5vw,48px);letter-spacing:.04em}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:980px;margin:28px auto;padding:0 16px}.panel{background:#151a2beF;border:1px solid #ffffff20;border-radius:20px;padding:22px;margin:16px 0;box-shadow:0 18px 50px #0005}
+h2{margin:0 0 14px;font-size:23px}h3{margin:0 0 8px;color:var(--gold)}p{line-height:1.5}.muted{color:var(--muted)}button,input,textarea{font:inherit;border-radius:12px;padding:12px 14px;border:1px solid #ffffff30}input,textarea{background:#0c1020;color:white;width:100%;margin:6px 0 12px}button{background:var(--gold);color:#17130a;border:0;font-weight:800;cursor:pointer;margin:5px 5px 5px 0}button.secondary{background:#303951;color:white}button.danger{background:#9e3555;color:white}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.hidden{display:none!important}.big{font-size:clamp(25px,5vw,42px);font-weight:850;line-height:1.15}.code{font-size:38px;letter-spacing:.15em;color:var(--gold);font-weight:900}.pill{display:inline-block;background:#29334a;border-radius:99px;padding:6px 11px;color:#dbe4ff;font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.player{padding:10px 12px;background:#20283d;border-radius:12px;display:flex;justify-content:space-between}.leader{font-size:18px;padding:10px;border-bottom:1px solid #ffffff18}.leader strong{color:var(--gold)}#qr{background:white;padding:10px;border-radius:12px;width:180px;height:180px}#status{color:var(--gold);min-height:24px}.question{font-size:clamp(24px,4vw,36px);font-weight:800;line-height:1.2}.timer{font-size:34px;color:var(--pink);font-weight:900}.footer{text-align:center;color:#818aa3;padding:25px;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>🥂 NYTÅRS-KRILLION</h1><p>Året der gik · 2026 · Tænk skævt. Svar hurtigt. Vind hæderen.</p></header>
+<main>
+<div id="setup" class="panel">
+<h2>Velkommen til festen!</h2><p class="muted">Vælg om du er vært eller spiller. Spillet er lavet til en lille gruppe på cirka 12 personer.</p>
+<div class="grid">
+<div><h3>🎤 Jeg er vært</h3><p class="muted">Opret et spil, vis QR-koden på TV'et, og styr runderne herfra.</p><button id="createBtn">Opret nyt spil</button></div>
+<div><h3>📱 Jeg vil spille</h3><p class="muted">Indtast værtens spilkode og dit navn.</p><label>Spilkode</label><input id="joinCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"><label>Dit navn</label><input id="playerName" maxlength="18" placeholder="Fx Mette"><button id="joinBtn">Deltag i spillet</button></div>
+</div>
+<p id="status"></p>
+</div>
+
+<div id="host" class="hidden">
+<div class="panel row">
+<div><span class="pill">VÆRTSVISNING</span><h2>Spilkode</h2><div class="code" id="hostCode"></div><p class="muted">Gæsterne scanner QR-koden eller indtaster koden.</p></div>
+<div style="text-align:center"><div id="qr"></div><p class="muted">Scan for at åbne spillet</p></div>
+</div>
+<div class="panel"><div class="row"><div><h2>Spillere <span id="playerCount" class="pill">0/12</span></h2></div><div style="text-align:right"><button class="secondary" id="refreshBtn">Opdater</button></div></div><div id="players" class="grid"></div><p id="hostStatus" class="muted">Venter på spillere …</p><button id="startBtn" disabled>Start spillet</button></div>
+<div id="hostRound" class="panel hidden"><span class="pill" id="roundLabel">RUNDE</span><h2 class="question" id="hostQuestion"></h2><p class="muted">Svarene kommer ind live. Når tiden er gået, afslører du svarene.</p><div class="timer" id="hostTimer">30</div><div id="answerCount" class="pill">0 svar</div><div id="hostAnswers"></div><div class="row"><button id="revealBtn">Luk svar og afslør</button><button class="secondary" id="nextBtn">Næste spørgsmål</button></div></div>
+<div class="panel"><h2>🏆 Pointtavle</h2><div id="hostBoard" class="muted">Pointtavlen vises, når spillet starter.</div></div>
+</div>
+
+<div id="player" class="hidden">
+<div class="panel"><div class="row"><div><span class="pill">SPILLER</span><h2 id="playerWelcome"></h2></div><div style="text-align:right"><span class="pill" id="playerRoom"></span></div></div><div id="playerWaiting"><div class="big">Du er med! 🎉</div><p class="muted">Hold øje med værten og TV-skærmen. Spørgsmålet dukker op her, når runden starter.</p></div><div id="playerQuestion" class="hidden"><span class="pill" id="playerRound"></span><p class="question" id="playerQText"></p><label for="answerInput">Dit svar</label><input id="answerInput" maxlength="120" placeholder="Skriv dit svar …"><button id="sendAnswer">Send svar</button><p id="answerFeedback" class="muted"></p><div class="timer" id="playerTimer"></div></div><div id="playerResult" class="hidden"><div class="big">Svar modtaget! ✨</div><p>Vent på afsløringen på storskærmen.</p></div></div>
+<div class="panel"><h2>🏆 Stilling</h2><div id="playerBoard"></div></div>
+</div>
+</main><div class="footer">Nytårs-Krillion · Privat festspil · Godt nytår! ✨</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+const SUPABASE_URL = "https://lbizvxeooinbveikrsfe.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_kaZR3MR4PlMqebOZQCuEyg_kixrZ2s5";
+const questions = [
+{q:"Hvilken begivenhed fra 2026 tror du, flest gæster her kan huske overskriften på?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken kendt person tror du, flest danskere ville invitere til nytårstale?",a:"Åbent svar – værten vurderer"},
+{q:"Hvad var årets mest overvurderede trend?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken app ville være sværest at undvære i 2026?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilket ord eller udtryk blev brugt alt for meget i år?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken sportsbegivenhed fik mest opmærksomhed i jeres vennegruppe?",a:"Åbent svar – værten vurderer"},
+{q:"Hvad var årets mest bizarre nyhed – eller den mest bizarre ting, du selv oplevede?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken sang skal spilles, når klokken slår midnat?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken ting købte folk i 2026, som de egentlig ikke havde brug for?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken kendis ville være den dårligste statsminister for en dag?",a:"Åbent svar – værten vurderer"},
+{q:"Hvad kommer vi til at grine af, når vi ser tilbage på 2026 om ti år?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilket land har haft den mest overraskende historie i 2026?",a:"Åbent svar – værten vurderer"},
+{q:"Hvad er den mest typiske nytårsforsæt-løgn?",a:"Åbent svar – værten vurderer"},
+{q:"Hvilken teknologi har ændret hverdagen mest i år?",a:"Åbent svar – værten vurderer"},
+{q:"Hvem ved bordet ville klare sig bedst i et realityprogram – og hvilket?",a:"Åbent svar – værten vurderer"}
+];
+let sb=null, game=null, role=null, player=null, channel=null, timerInterval=null, seconds=30, answered=false;
+const $=id=>document.getElementById(id);
+function status(s){$("status").textContent=s}
+function ready(){return SUPABASE_URL.startsWith("https://")&&!SUPABASE_ANON_KEY.startsWith("INDSÆT")}
+function init(){if(!ready()){status("Først skal Supabase URL og anon key indsættes i index.html. Se README.");return false}sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);return true}
+function show(id){["setup","host","player"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function createGame(){
+ if(!init())return; const pin=code(), room=code();
+ const {data,error}=await sb.from("games").insert({room_code:room,host_pin:pin,status:"lobby",current_q:-1,questions}).select().single();
+ if(error){status("Kunne ikke oprette spil: "+error.message);return}
+ game=data;role="host";show("host");$("hostCode").textContent=room;
+ const joinUrl=location.origin+location.pathname+"?join="+room;
+ $("qr").innerHTML="";new QRCode($("qr"),{text:joinUrl,width:160,height:160});
+ $("hostStatus").textContent="Værtens kontrolkode: "+pin+" (gem den – den bruges til værtskontrol).";
+ await refresh();subscribe();
+}
+async function joinGame(){
+ if(!init())return;const room=$("joinCode").value.trim().toUpperCase(),name=$("playerName").value.trim();
+ if(!room||!name){status("Skriv både spilkode og navn.");return}
+ const {data:g,error:ge}=await sb.from("games").select("*").eq("room_code",room).single();
+ if(ge||!g){status("Spillet blev ikke fundet. Tjek koden.");return}
+ if(g.status==="finished"){status("Dette spil er afsluttet.");return}
+ const {data:p,error}=await sb.from("players").insert({game_id:g.id,name,score:0}).select().single();
+ if(error){status(error.message.includes("duplicate")?"Navnet er allerede taget.":error.message);return}
+ game=g;player=p;role="player";show("player");$("playerWelcome").textContent="Hej "+name+"!";$("playerRoom").textContent=room;await refresh();subscribe();
+}
+async function refresh(){
+ if(!game)return;
+ const [{data:ps},{data:as},{data:g}]=await Promise.all([
+ sb.from("players").select("*").eq("game_id",game.id).order("created_at"),
+ sb.from("answers").select("*").eq("game_id",game.id),
+ sb.from("games").select("*").eq("id",game.id).single()]);
+ if(g)game=g;
+ const sorted=(ps||[]).sort((a,b)=>b.score-a.score);
+ const playersHtml=(ps||[]).map(p=>`<div class="player"><span>${esc(p.name)}</span><strong>${p.score} pt.</strong></div>`).join("");
+ if(role==="host"){
+ $("players").innerHTML=playersHtml||'<p class="muted">Ingen spillere endnu.</p>';$("playerCount").textContent=(ps||[]).length+"/12";$("startBtn").disabled=!(ps&&ps.length>0);
+ $("hostBoard").innerHTML=sorted.map((p,i)=>`<div class="leader">${i+1}. ${esc(p.name)} <strong>${p.score} point</strong></div>`).join("");
+ $("answerCount").textContent=(as||[]).filter(a=>a.question_index===game.current_q).length+" svar";
+ $("hostAnswers").innerHTML=game.status==="revealed"?(as||[]).filter(a=>a.question_index===game.current_q).map(a=>`<div class="player">${esc((ps||[]).find(p=>p.id===a.player_id)?.name||"Spiller")}: <strong>${esc(a.answer)}</strong></div>`).join(""):"";
+ if(game.status==="question")renderHostQuestion();
+ }
+ if(role==="player"){
+ $("playerBoard").innerHTML=sorted.map((p,i)=>`<div class="leader">${i+1}. ${esc(p.name)} <strong>${p.score} point</strong></div>`).join("");
+ renderPlayerQuestion(as||[]);
+ }
+}
+function subscribe(){
+ if(channel)sb.removeChannel(channel);
+ channel=sb.channel("game-"+game.id).on("postgres_changes",{event:"*",schema:"public",table:"games",filter:"id=eq."+game.id},()=>refresh())
+ .on("postgres_changes",{event:"*",schema:"public",table:"players",filter:"game_id=eq."+game.id},()=>refresh())
+ .on("postgres_changes",{event:"*",schema:"public",table:"answers",filter:"game_id=eq."+game.id},()=>refresh()).subscribe();
+}
+async function startGame(){await sb.from("games").update({status:"question",current_q:0,ends_at:new Date(Date.now()+30000).toISOString()}).eq("id",game.id);await refresh();startTimer()}
+async function nextQuestion(){
+ const n=game.current_q+1;
+ if(n>=game.questions.length){await sb.from("games").update({status:"finished"}).eq("id",game.id);$("hostQuestion").textContent="Spillet er slut – godt nytår! 🥂";$("hostRound").classList.remove("hidden");return}
+ await sb.from("games").update({status:"question",current_q:n,ends_at:new Date(Date.now()+30000).toISOString()}).eq("id",game.id);
+ await refresh();startTimer();
+}
+function renderHostQuestion(){const q=game.questions[game.current_q];if(!q)return;$("hostRound").classList.remove("hidden");$("roundLabel").textContent=`SPØRGSMÅL ${game.current_q+1}/${game.questions.length}`;$("hostQuestion").textContent=q.q;$("nextBtn").disabled=game.status!=="revealed";$("revealBtn").disabled=game.status==="revealed"}
+function renderPlayerQuestion(as){
+ if(game.status==="question"){const q=game.questions[game.current_q];if(!q)return;$("playerWaiting").classList.add("hidden");$("playerQuestion").classList.remove("hidden");$("playerResult").classList.add("hidden");$("playerRound").textContent=`SPØRGSMÅL ${game.current_q+1}`;$("playerQText").textContent=q.q;answered=as.some(a=>a.player_id===player.id&&a.question_index===game.current_q);$("sendAnswer").disabled=answered;$("answerInput").disabled=answered;if(answered){$("answerFeedback").textContent="Dit svar er afleveret!";}else{$("answerFeedback").textContent="";} }
+ else if(game.status==="revealed"){ $("playerQuestion").classList.add("hidden");$("playerResult").classList.remove("hidden");}
+ else if(game.status==="finished"){$("playerWaiting").innerHTML='<div class="big">Spillet er slut! 🏆</div>';$("playerQuestion").classList.add("hidden")}
+ else {$("playerWaiting").classList.remove("hidden");$("playerQuestion").classList.add("hidden")}
+}
+function startTimer(){clearInterval(timerInterval);seconds=30;const end=game.ends_at?new Date(game.ends_at).getTime():Date.now()+30000;timerInterval=setInterval(()=>{seconds=Math.max(0,Math.ceil((end-Date.now())/1000));$("hostTimer").textContent=seconds;if(role==="player")$("playerTimer").textContent=seconds+" sek.";if(seconds<=0)clearInterval(timerInterval)},250)}
+async function sendAnswer(){const answer=$("answerInput").value.trim();if(!answer)return;const {error}=await sb.from("answers").insert({game_id:game.id,player_id:player.id,question_index:game.current_q,answer});if(error){$("answerFeedback").textContent=error.message;return}$("answerInput").value="";$("answerFeedback").textContent="Svar afleveret – held og lykke!";$("sendAnswer").disabled=true;$("answerInput").disabled=true;answered=true}
+async function reveal(){await sb.from("games").update({status:"revealed"}).eq("id",game.id);$("nextBtn").disabled=false;await refresh()}
+async function award(){
+ const {data:as}=await sb.from("answers").select("*").eq("game_id",game.id).eq("question_index",game.current_q);
+ const {data:ps}=await sb.from("players").select("*").eq("game_id",game.id);
+ // Værten giver point manuelt efter at have vurderet sjældenhed og korrekthed.
+ const box=$("hostAnswers");box.innerHTML=(as||[]).map(a=>{const p=ps.find(x=>x.id===a.player_id);return `<div class="player"><span>${esc(p?.name)}: ${esc(a.answer)}</span><span><input type="number" min="0" max="100" value="0" id="pts-${a.id}" style="width:76px;margin:0"> <button onclick="addPoints('${a.id}','${p.id}')">Giv point</button></span></div>`}).join("");
+}
+async function addPoints(answerId,playerId){const n=Math.max(0,Math.min(100,Number(document.getElementById("pts-"+answerId).value)||0));const {data:p}=await sb.from("players").select("score").eq("id",playerId).single();await sb.from("players").update({score:(p?.score||0)+n}).eq("id",playerId);await refresh()}
+$("createBtn").onclick=createGame;$("joinBtn").onclick=joinGame;$("startBtn").onclick=startGame;$("refreshBtn").onclick=refresh;$("revealBtn").onclick=async()=>{await reveal();await award()};$("nextBtn").onclick=nextQuestion;$("sendAnswer").onclick=sendAnswer;
+const urlParams=new URLSearchParams(location.search);if(urlParams.get("join")){$("joinCode").value=urlParams.get("join").toUpperCase();$("playerName").focus()}
+</script>
+</body></html>
